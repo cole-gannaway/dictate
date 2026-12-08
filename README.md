@@ -133,6 +133,9 @@ uses `pactl list short sources` if installed.)
   (`sudo usermod -aG input $USER`, then log out/in) since it writes to
   `/dev/uinput`. If it's not installed/working, transcribed text still
   lands on the clipboard — you just paste manually with Ctrl+V.
+  Requires ydotool **1.0+** (Ubuntu 24.04 and later): `dictate` sends raw
+  keycodes (`ydotool key 29:1 47:1 47:0 29:0`), since 1.x dropped key names
+  like `ctrl+v` — and silently ignores them while still exiting 0.
 - **No Accessibility-permission equivalent**: the macOS
   Accessibility-permission dance doesn't apply on Linux; paste failures
   there are almost always a missing tool or a Wayland/`ydotoold` setup

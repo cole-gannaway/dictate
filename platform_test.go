@@ -157,3 +157,12 @@ func TestRunLoggedWritesStdin(t *testing.T) {
 		t.Fatal("expected grep to report no match")
 	}
 }
+
+func TestLinuxClipboardCandidatesPrefersWlCopyOnWayland(t *testing.T) {
+	if got := linuxClipboardCandidates(true)[0][0]; got != "wl-copy" {
+		t.Errorf("wayland first candidate = %q, want wl-copy", got)
+	}
+	if got := linuxClipboardCandidates(false)[0][0]; got != "xclip" {
+		t.Errorf("x11 first candidate = %q, want xclip", got)
+	}
+}

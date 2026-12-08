@@ -127,12 +127,22 @@ func copyToClipboard(text string) bool {
 	if isMac {
 		return runLogged("pbcopy", nil, text)
 	}
-	candidates := [][]string{
+	return candidateCommand("clipboard copy", linuxClipboardCandidates(os.Getenv("WAYLAND_DISPLAY") != ""), text, exec.LookPath, runLogged)
+}
+
+// linuxClipboardCandidates puts wl-copy first under Wayland: xclip/xsel
+// only write to XWayland's clipboard, which native Wayland apps see only if
+// the compositor happens to sync it across.
+func linuxClipboardCandidates(wayland bool) [][]string {
+	x11 := [][]string{
 		{"xclip", "-selection", "clipboard"},
 		{"xsel", "--clipboard", "--input"},
-		{"wl-copy"},
 	}
-	return candidateCommand("clipboard copy", candidates, text, exec.LookPath, runLogged)
+	wl := []string{"wl-copy"}
+	if wayland {
+		return append([][]string{wl}, x11...)
+	}
+	return append(x11, wl)
 }
 
 // linuxPasteCommand is ydotool alone -- xdotool used to be tried first here,
@@ -144,7 +154,12 @@ func copyToClipboard(text string) bool {
 // gets started from). ydotool works via /dev/uinput at the kernel input
 // level, so it doesn't depend on X11 vs Wayland at all and doesn't have
 // this failure mode.
-var linuxPasteCommand = []string{"ydotool", "key", "ctrl+v"}
+//
+// ydotool >= 1.0 (Ubuntu 24.04+) only accepts raw evdev keycodes as
+// <code>:<pressed>; a key name like "ctrl+v" is silently treated as a delay
+// and the command still exits 0, so paste "succeeds" without typing
+// anything. 29 = KEY_LEFTCTRL, 47 = KEY_V (linux/input-event-codes.h).
+var linuxPasteCommand = []string{"ydotool", "key", "29:1", "47:1", "47:0", "29:0"}
 
 func paste() bool {
 	if isMac {
